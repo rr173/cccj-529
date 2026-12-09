@@ -1,0 +1,21 @@
+{
+  "first_recipient_receipt": {
+    "receipt_id": "70abc3fa-6a83-4098-afd9-8174358bec9c",
+    "station": "EAST",
+    "notice_no": "CRASH-0001",
+    "content": "崩溃恢复测试：收件库已提交、投递进程未收到结果即退出",
+    "content_hash": "640d7a46424881997122603e874159a345fb12f931eb3855e71891adac025e84",
+    "recipient_id": "EAST-OLD",
+    "accepted_at": "2026-12-09 17:18:48.760320+00:00"
+  },
+  "shipping_receipt": {
+    "station": "EAST",
+    "notice_no": "CRASH-0001",
+    "content": "崩溃恢复测试：收件库已提交、投递进程未收到结果即退出",
+    "content_hash": "640d7a46424881997122603e874159a345fb12f931eb3855e71891adac025e84",
+    "recipient_id": "EAST-OLD",
+    "instance_id": null,
+    "receipt_id": "70abc3fa-6a83-4098-afd9-8174358bec9c",
+    "accepted_at": "2026-12-09T17:18:48.760320+00:00"
+  }
+}

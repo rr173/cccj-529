@@ -1,0 +1,54 @@
+{
+  "east": {
+    "client_id": "shipper-east",
+    "station": "EAST",
+    "dsn": "postgresql://postgres@127.0.0.1:55431/shipdb",
+    "target_rate_tps": 5.0,
+    "duration_seconds": 20.005,
+    "counts": {
+      "committed": 101,
+      "rolled_back": 0,
+      "errors": 0,
+      "slow": 0
+    },
+    "actual_commit_tps": 5.049,
+    "latency_ms": {
+      "count": 101,
+      "p50": 1.004,
+      "p95": 1.409,
+      "p99": 1.755,
+      "max": 2.861,
+      "mean": 1.077
+    },
+    "errors_sample": [],
+    "error_count": 0,
+    "manifest": "/home/node/lab/runtime/accept-20261209-171049/east.jsonl",
+    "finished_at": "2026-12-09T17:11:12+0000"
+  },
+  "west": {
+    "client_id": "shipper-west",
+    "station": "WEST",
+    "dsn": "postgresql://postgres@127.0.0.1:55431/shipdb",
+    "target_rate_tps": 5.0,
+    "duration_seconds": 20.201,
+    "counts": {
+      "committed": 102,
+      "rolled_back": 0,
+      "errors": 0,
+      "slow": 0
+    },
+    "actual_commit_tps": 5.049,
+    "latency_ms": {
+      "count": 102,
+      "p50": 1.071,
+      "p95": 1.679,
+      "p99": 2.672,
+      "max": 5.017,
+      "mean": 1.192
+    },
+    "errors_sample": [],
+    "error_count": 0,
+    "manifest": "/home/node/lab/runtime/accept-20261209-171049/west.jsonl",
+    "finished_at": "2026-12-09T17:11:12+0000"
+  }
+}

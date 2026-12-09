@@ -1,0 +1,32 @@
+[
+  {
+    "station": "EAST",
+    "notice_no": "CRASH-0001",
+    "content": "崩溃恢复测试：收件库已提交、投递进程未收到结果即退出",
+    "content_hash": "640d7a46424881997122603e874159a345fb12f931eb3855e71891adac025e84",
+    "recipient_id": "EAST-OLD",
+    "instance_id": null,
+    "receipt_id": "70abc3fa-6a83-4098-afd9-8174358bec9c",
+    "accepted_at": "2026-12-09T17:18:48.760320+00:00"
+  },
+  {
+    "station": "EAST",
+    "notice_no": "REUSE-0001",
+    "content": "合法重新登记的新内容 REUSE",
+    "content_hash": "fec0ac65b6ca99b007b31fd16c23571bd6e94a174792d07030ab2ec2a787bea0",
+    "recipient_id": "EAST-OLD",
+    "instance_id": null,
+    "receipt_id": "8e856d99-b001-4c23-aa98-80f1797f5ef1",
+    "accepted_at": "2026-12-09T17:18:50.999554+00:00"
+  },
+  {
+    "station": "WEST",
+    "notice_no": "SHARED-NO-9",
+    "content": "西站共用通知号 9 的文本",
+    "content_hash": "a2cf204c0591297a6ca50b775044c8f18c57f683cab764fae28371398708de78",
+    "recipient_id": "RECV-NEW",
+    "instance_id": null,
+    "receipt_id": "66781a6e-be2b-4a3b-a330-4a0a3c338850",
+    "accepted_at": "2026-12-09T17:18:51.109426+00:00"
+  }
+]

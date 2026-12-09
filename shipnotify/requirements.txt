@@ -1,0 +1,7 @@
+# Runtime dependency for the synchronous ship-notification component.
+# psycopg[binary] bundles libpq and the compiled implementation; on a host
+# with libpq5 already installed, plain "psycopg>=3.2" also works via ctypes.
+psycopg[binary]>=3.2,<4
+# Test-only (the suite under shipnotify_tests/):
+pytest>=7
+pyyaml>=6

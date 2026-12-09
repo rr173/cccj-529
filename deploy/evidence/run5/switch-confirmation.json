@@ -1,0 +1,14 @@
+{
+  "station": "EAST",
+  "old_recipient_id": "EAST-OLD",
+  "new_recipient_id": "RECV-NEW",
+  "switched_at": "2026-12-09T17:18:59.232895+00:00",
+  "drained_old_pinned": 0,
+  "old_receipts_verified": 45,
+  "old_inbox_rows": 45,
+  "old_recipient_instance_id": "7717343087194120858",
+  "new_recipient_instance_id": "7717343102319780540",
+  "mismatches": [],
+  "switch_log_id": 1,
+  "old_decommissionable": true
+}

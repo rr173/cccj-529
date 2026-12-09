@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-09T17:19:14.316845+00:00",
+  "shipping_dsn": "postgresql://postgres@127.0.0.1:55431/shipdb",
+  "outbox_total": 215,
+  "delivered_total": 215,
+  "queued_total": 0,
+  "in_flight_total": 0,
+  "failed_total": 0,
+  "route_map": {
+    "EAST": "RECV-NEW",
+    "WEST": "RECV-NEW"
+  },
+  "recipients": [
+    {
+      "recipient_id": "EAST-OLD",
+      "dsn": "postgresql://postgres@127.0.0.1:55432/recvdb",
+      "label": "East old DB",
+      "instance_id": "7717343087194120858",
+      "inbox_rows": 45,
+      "matched_receipts": 45,
+      "reachable": true,
+      "error": null
+    },
+    {
+      "recipient_id": "RECV-NEW",
+      "dsn": "postgresql://postgres@127.0.0.1:55433/recvdb",
+      "label": "New DB (East+West)",
+      "instance_id": "7717343102319780540",
+      "inbox_rows": 170,
+      "matched_receipts": 170,
+      "reachable": true,
+      "error": null
+    }
+  ],
+  "mismatches": [],
+  "unfinished": [],
+  "ok": true,
+  "all_delivered": true
+}

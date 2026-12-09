@@ -1,0 +1,6 @@
+# Minimal build context for the shipnotify app image.
+*
+!shipnotify/
+!shipnotify/**
+!deploy/
+!deploy/**

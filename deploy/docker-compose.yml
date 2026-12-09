@@ -1,0 +1,219 @@
+# Ship-notification delivery topology (see ../shipnotify/README.md and README.md).
+#
+# Three independent PostgreSQL instances:
+#   pg-ship      shipping database: caller transactions, ship_shipment + outbox,
+#                recipient directory and station routes
+#   pg-recv-old  initial recipient for the EAST station
+#   pg-recv-new  recipient for WEST from the start; EAST is switched onto it
+#                online (the same instance serves both stations afterwards)
+#
+# Plus:
+#   config-init  one-shot: schemas + recipient directory + initial routes
+#   deliverer    the synchronous background delivery worker
+#   shipper-east / shipper-west  two independent continuous ~5 tx/s clients
+#   acceptance   (profile) self-contained end-to-end driver that spawns its own
+#                worker + clients and runs the crash/switch/reconcile scenario
+#   reconcile    (profile) one-shot cross-database reconciliation report
+#
+# Quick start (full long-running demo):
+#   docker compose up -d
+#   docker compose logs -f deliverer shipper-east shipper-west
+#
+# Self-contained acceptance (only the three databases are needed; the driver
+# runs its own worker/clients inside the acceptance container):
+#   docker compose up -d pg-ship pg-recv-old pg-recv-new
+#   docker compose --profile acceptance run --rm acceptance
+#
+# Online East cut-over while load runs:
+#   docker compose exec deliverer python -m shipnotify.cli switch \
+#     --shipping-dsn postgresql://postgres:postgres@pg-ship:5432/shipdb \
+#     --station EAST --to RECV-NEW --old EAST-OLD
+#
+# Reconciliation report:
+#   docker compose --profile tools run --rm reconcile
+#
+# Decommission the old recipient after the switch confirmation:
+#   docker compose stop pg-recv-old
+name: shipnotify
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  image: shipnotify-app:latest
+
+services:
+  pg-ship:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shipdb
+    command: ["postgres", "-c", "max_connections=200"]
+    ports:
+      - "55431:5432"
+    volumes:
+      - pg-ship-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shipdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [shipnet]
+
+  pg-recv-old:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: recvdb
+    command: ["postgres", "-c", "max_connections=200"]
+    ports:
+      - "55432:5432"
+    volumes:
+      - pg-old-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d recvdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [shipnet]
+
+  pg-recv-new:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: recvdb
+    command: ["postgres", "-c", "max_connections=200"]
+    ports:
+      - "55433:5432"
+    volumes:
+      - pg-new-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d recvdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [shipnet]
+
+  config-init:
+    <<: *app
+    depends_on:
+      pg-ship:
+        condition: service_healthy
+      pg-recv-old:
+        condition: service_healthy
+      pg-recv-new:
+        condition: service_healthy
+    command:
+      - -m
+      - shipnotify.cli
+      - setup-topology
+      - --shipping-dsn=postgresql://postgres:postgres@pg-ship:5432/shipdb
+      - --recipient=EAST-OLD=postgresql://postgres:postgres@pg-recv-old:5432/recvdb
+      - --recipient=RECV-NEW=postgresql://postgres:postgres@pg-recv-new:5432/recvdb
+      - --label=EAST-OLD=East old recipient
+      - --label=RECV-NEW=New recipient (West initial + East after switch)
+      - --route=EAST=EAST-OLD
+      - --route=WEST=RECV-NEW
+    restart: "no"
+    networks: [shipnet]
+
+  deliverer:
+    <<: *app
+    depends_on:
+      config-init:
+        condition: service_completed_successfully
+    command:
+      - -m
+      - shipnotify.cli
+      - worker
+      - --shipping-dsn=postgresql://postgres:postgres@pg-ship:5432/shipdb
+      - --worker-id=deliverer-1
+      - --poll=0.05
+      - --refresh=0.2
+    restart: unless-stopped
+    networks: [shipnet]
+
+  shipper-east:
+    <<: *app
+    depends_on:
+      config-init:
+        condition: service_completed_successfully
+    command:
+      - deploy/load_client.py
+      - --station=EAST
+      - --dsn=postgresql://postgres:postgres@pg-ship:5432/shipdb
+      - --rate=5
+      - --manifest=/runtime/east.jsonl
+      - --summary=/runtime/east.summary.json
+    volumes:
+      - ./runtime:/runtime
+    restart: unless-stopped
+    networks: [shipnet]
+
+  shipper-west:
+    <<: *app
+    depends_on:
+      config-init:
+        condition: service_completed_successfully
+    command:
+      - deploy/load_client.py
+      - --station=WEST
+      - --dsn=postgresql://postgres:postgres@pg-ship:5432/shipdb
+      - --rate=5
+      - --manifest=/runtime/west.jsonl
+      - --summary=/runtime/west.summary.json
+    volumes:
+      - ./runtime:/runtime
+    restart: unless-stopped
+    networks: [shipnet]
+
+  reconcile:
+    <<: *app
+    profiles: [tools]
+    depends_on:
+      config-init:
+        condition: service_completed_successfully
+    command:
+      - -m
+      - shipnotify.cli
+      - reconcile
+      - --shipping-dsn=postgresql://postgres:postgres@pg-ship:5432/shipdb
+      - --json-out=/runtime/reconciliation-report.json
+    volumes:
+      - ./runtime:/runtime
+    networks: [shipnet]
+
+  acceptance:
+    <<: *app
+    profiles: [acceptance]
+    depends_on:
+      pg-ship:
+        condition: service_healthy
+      pg-recv-old:
+        condition: service_healthy
+      pg-recv-new:
+        condition: service_healthy
+    working_dir: /app
+    command:
+      - deploy/run_acceptance.py
+      - --ship-dsn=postgresql://postgres:postgres@pg-ship:5432/shipdb
+      - --old-dsn=postgresql://postgres:postgres@pg-recv-old:5432/recvdb
+      - --new-dsn=postgresql://postgres:postgres@pg-recv-new:5432/recvdb
+      - --runtime-dir=/runtime/acceptance
+      - --rate=5
+      - --pre-switch=8
+      - --post-switch=12
+    volumes:
+      - ./runtime:/runtime
+    networks: [shipnet]
+
+volumes:
+  pg-ship-data:
+  pg-old-data:
+  pg-new-data:
+
+networks:
+  shipnet:

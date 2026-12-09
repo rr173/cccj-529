@@ -1,0 +1,132 @@
+
+=== Phase 0: reset databases and configure topology ===
+  PASS  schemas ensured, tables reset, routes EAST->EAST-OLD / WEST->RECV-NEW
+
+=== Phase 1: crash after recipient commit -> restart keeps first receipt ===
+  started worker crash-fault pid=2619 log=/home/node/lab/runtime/accept-20261209-171049/worker-crash-fault.log
+  PASS  fault worker exited non-zero after injected crash (rc=137)
+  PASS  OLD recipient has the committed crash-test row
+  PASS  OLD inbox has exactly one row for the crash key
+  PASS  first acceptance label is EAST-OLD (got EAST-OLD)
+  PASS  first acceptance content hash matches
+  PASS  shipping row is in_flight without receipt after crash (status=in_flight)
+  started worker normal pid=2625 log=/home/node/lab/runtime/accept-20261209-171049/worker-normal.log
+  PASS  crash-test notification redelivered and marked delivered (status=delivered)
+  PASS  restart produced the SAME receipt_id (no duplicate receipt)
+  PASS  receipt still attributes first acceptance to EAST-OLD (got EAST-OLD)
+  PASS  receipt preserves original content
+  PASS  first accepted_at unchanged after recovery
+  PASS  OLD inbox still has exactly one row after recovery
+  PASS  crash key was never written to the NEW recipient
+
+=== Phase 2: idempotent re-send, conflict, rollback reuse, shared numbers ===
+  PASS  first register creates row; identical re-register is idempotent (created=False)
+  PASS  idempotent key delivered
+  PASS  exactly one outbox row for idempotent key (got 1)
+  PASS  repeated receipt queries return the same logical receipt
+  PASS  recipient inbox has exactly one row for idempotent key
+  PASS  explicit recipient redelivery returns the first receipt
+  PASS  conflict error is explicit: NotificationConflictError
+  PASS  caller transaction remains usable after conflict
+  PASS  same station+number with different content raises NotificationConflictError
+  PASS  conflicting registration never overwrites the original content/receipt
+  PASS  recipient keeps original content A
+  PASS  rolled-back registration leaves no outbox row
+  PASS  rolled-back notification is never delivered
+  PASS  notice number reused after rollback with the new content
+  PASS  recipient received the post-rollback registration content
+  PASS  shared number EAST copy delivered to OLD
+  PASS  shared number WEST copy delivered to NEW
+  PASS  the two stations' same-number notifications have distinct receipts
+
+=== Phase 3: start two load clients at 5.0 tx/s each ===
+  east client pid=2661, west client pid=2662
+  PASS  both load clients still running when switch begins
+  committed before switch: east=40 west=40
+  PASS  EAST client produced steady load before switch (40 commits)
+
+=== Phase 3a: online switch EAST: EAST-OLD -> RECV-NEW while load continues ===
+  PASS  switch confirmed OLD decommissionable in 0.03s (verified=45, inbox=45)
+  PASS  both clients kept committing throughout the online switch
+  PASS  both clients still running after post-switch traffic window
+  east client exit code=0
+  PASS  east load client exited cleanly (rc=0)
+  west client exit code=0
+  PASS  west load client exited cleanly (rc=0)
+  PASS  east client had zero unexpected failures (errors=0)
+  PASS  east registration tx max latency 2.861 ms < 5000 ms (p95=1.409, p99=1.755)
+  PASS  east registration tx p95 1.409 ms < 5000 ms
+  east: target=5.0 actual=5.049 tps committed=101 latency={'count': 101, 'p50': 1.004, 'p95': 1.409, 'p99': 1.755, 'max': 2.861, 'mean': 1.077}
+  PASS  east sustained ~5.0 tx/s (actual 5.049)
+  PASS  west client had zero unexpected failures (errors=0)
+  PASS  west registration tx max latency 5.017 ms < 5000 ms (p95=1.679, p99=2.672)
+  PASS  west registration tx p95 1.679 ms < 5000 ms
+  west: target=5.0 actual=5.049 tps committed=102 latency={'count': 102, 'p50': 1.071, 'p95': 1.679, 'p99': 2.672, 'max': 5.017, 'mean': 1.192}
+  PASS  west sustained ~5.0 tx/s (actual 5.049)
+
+=== Phase 4: full reconciliation across ship + OLD + NEW ===
+  all outbox rows settled: {'delivered': 209}
+========================================================================
+SHIP NOTIFY RECONCILIATION REPORT
+generated_at : 2026-12-09T17:11:12.994376+00:00
+shipping dsn : postgresql://postgres@127.0.0.1:55431/shipdb
+outbox       : total=209 delivered=209 queued=0 in_flight=0 failed=0
+routes       : {"EAST": "RECV-NEW", "WEST": "RECV-NEW"}
+recipient    : EAST-OLD     inbox=45    matched=45    instance=7717343087194120858 [reachable]
+recipient    : RECV-NEW     inbox=164   matched=164   instance=7717343102319780540 [reachable]
+mismatches   : none
+verdict      : OK; all_delivered=True
+========================================================================
+  PASS  reconciliation found no integrity mismatches (0 mismatches)
+  PASS  every outbox row is delivered
+  PASS  no terminal-failed rows
+
+=== Phase 4b: attribution of every client notification ===
+  east (EAST) manifest keys=101 attribution={'EAST-OLD': 40, 'RECV-NEW': 61, None: 0}
+  PASS  pre-switch EAST load landed in OLD (40 keys)
+  PASS  post-switch EAST load landed in NEW (61 keys)
+  west (WEST) manifest keys=102 attribution={'EAST-OLD': 0, 'RECV-NEW': 102, None: 0}
+  PASS  all WEST load landed in NEW (102/102)
+  PASS  EAST historical key CRASH-0001 first receipt stays at EAST-OLD
+  PASS  EAST historical key FUNC-IDEM-1 first receipt stays at EAST-OLD
+  PASS  EAST historical key FUNC-CONFLICT-1 first receipt stays at EAST-OLD
+  PASS  EAST historical key REUSE-0001 first receipt stays at EAST-OLD
+  PASS  EAST historical key SHARED-NO-9 first receipt stays at EAST-OLD
+  PASS  WEST shared key receipt at NEW
+  PASS  query API returns receipt with original content for EAST/CRASH-0001
+  PASS  query API returns receipt with original content for EAST/REUSE-0001
+  PASS  query API returns receipt with original content for WEST/SHARED-NO-9
+
+=== Phase 5: decommission OLD recipient and verify continued service ===
+  running: bash /home/node/lab/stop_old.sh
+waiting for server to shut down.... done
+server stopped
+old recipient stopped
+
+  PASS  decommission-old command succeeded
+  PASS  post-decommission EAST/AFTER-STOP-E-1 delivered to NEW
+  PASS  NEW inbox has exactly one row for EAST/AFTER-STOP-E-1
+  PASS  post-decommission EAST/AFTER-STOP-E-2 delivered to NEW
+  PASS  NEW inbox has exactly one row for EAST/AFTER-STOP-E-2
+  PASS  post-decommission EAST/AFTER-STOP-E-3 delivered to NEW
+  PASS  NEW inbox has exactly one row for EAST/AFTER-STOP-E-3
+  PASS  post-decommission WEST/AFTER-STOP-W-1 delivered to NEW
+  PASS  NEW inbox has exactly one row for WEST/AFTER-STOP-W-1
+  PASS  post-decommission WEST/AFTER-STOP-W-2 delivered to NEW
+  PASS  NEW inbox has exactly one row for WEST/AFTER-STOP-W-2
+  PASS  post-decommission WEST/AFTER-STOP-W-3 delivered to NEW
+  PASS  NEW inbox has exactly one row for WEST/AFTER-STOP-W-3
+  PASS  OLD-era receipt remains queryable from shipping DB after OLD stop
+  restoring old via: bash /home/node/lab/start_old.sh
+waiting for server to start.... done
+server started
+old recipient restored
+
+  PASS  restore-old command succeeded
+  PASS  full reconciliation OK after OLD restored
+  worker pid=2625 exited code=0
+
+########################################################################
+ACCEPTANCE PASSED: 78/78 checks passed
+artifacts: /home/node/lab/runtime/accept-20261209-171049
+########################################################################
