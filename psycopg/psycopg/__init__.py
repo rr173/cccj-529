@@ -32,6 +32,31 @@ from ._connection_base import BaseConnection, Notify
 from ._connection_info import ConnectionInfo
 from .connection_async import AsyncConnection
 from ._server_cursor_async import AsyncServerCursor
+from .archive_import import (
+    ArchiveConsistencyError,
+    ArchiveDuplicateSampleError,
+    ArchiveImportError,
+    ArchiveMissingSampleError,
+    ArchiveStreamError,
+    BinaryCopyStreamValidator,
+    import_archive,
+    import_archive_pair,
+    import_archives,
+    import_sample_archive,
+    import_sample_archives,
+    load_archive_pair,
+    load_archives,
+    load_sample_archive,
+    load_sample_archives,
+    merge_archive_pair,
+    merge_archives,
+    merge_sample_archive,
+    merge_sample_archives,
+    restore_archive,
+    restore_archives,
+    restore_sample_archive,
+    restore_sample_archives,
+)
 
 # Set the logger to a quiet default, can be enabled if needed
 if (logger := logging.getLogger("psycopg")).level == logging.NOTSET:
@@ -58,6 +83,11 @@ types.array.register_all_arrays(adapters)
 # this is the canonical place to obtain them and should be used by MyPy too,
 # so that function signatures are consistent with the documentation.
 __all__ = [
+    "ArchiveConsistencyError",
+    "ArchiveDuplicateSampleError",
+    "ArchiveImportError",
+    "ArchiveMissingSampleError",
+    "ArchiveStreamError",
     "AsyncClientCursor",
     "AsyncConnection",
     "AsyncCopy",
@@ -68,6 +98,7 @@ __all__ = [
     "AsyncServerCursor",
     "AsyncTransaction",
     "BaseConnection",
+    "BinaryCopyStreamValidator",
     "Capabilities",
     "capabilities",
     "ClientCursor",
@@ -87,6 +118,23 @@ __all__ = [
     "Xid",
     # DBAPI exports
     "connect",
+    "import_archive",
+    "import_archive_pair",
+    "import_archives",
+    "import_sample_archive",
+    "import_sample_archives",
+    "load_archive_pair",
+    "load_archives",
+    "load_sample_archive",
+    "load_sample_archives",
+    "merge_archive_pair",
+    "merge_archives",
+    "merge_sample_archive",
+    "merge_sample_archives",
+    "restore_archive",
+    "restore_archives",
+    "restore_sample_archive",
+    "restore_sample_archives",
     "apilevel",
     "threadsafety",
     "paramstyle",
