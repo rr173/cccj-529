@@ -1,0 +1,408 @@
+{
+  "generated_at": "2026-12-09T20:58:54.435861+00:00",
+  "checks": [
+    {
+      "name": "startup: OLD_DSN identifies pg-old",
+      "ok": true,
+      "detail": {
+        "instance_label": "pg-old",
+        "system_identifier": "7717408761830953407",
+        "server_host": "127.0.0.1",
+        "server_port": 55442,
+        "backend_pid": 832,
+        "business_rows": 2
+      },
+      "at": "2026-12-09T20:58:42.044097+00:00"
+    },
+    {
+      "name": "startup: NEW_DSN identifies pg-new",
+      "ok": true,
+      "detail": {
+        "instance_label": "pg-new",
+        "system_identifier": "7717408776069571020",
+        "server_host": "127.0.0.1",
+        "server_port": 55443,
+        "backend_pid": 833,
+        "business_rows": 2
+      },
+      "at": "2026-12-09T20:58:42.044121+00:00"
+    },
+    {
+      "name": "startup: instances have distinct system identifiers",
+      "ok": true,
+      "detail": {
+        "old": "7717408761830953407",
+        "new": "7717408776069571020"
+      },
+      "at": "2026-12-09T20:58:42.044131+00:00"
+    },
+    {
+      "name": "fence: exactly one idle connection absent and one waiter queued",
+      "ok": true,
+      "detail": {
+        "pool_size": 0,
+        "waiting": 1,
+        "nconns": 1,
+        "max_size": 1,
+        "target_generation": 0
+      },
+      "at": "2026-12-09T20:58:42.052990+00:00"
+    },
+    {
+      "name": "fence: switch result reports generation advance and one waiter",
+      "ok": true,
+      "detail": {
+        "started_at": "2026-12-09T20:58:42.053054+00:00",
+        "confirmed_at": "2026-12-09T20:58:42.053061+00:00",
+        "started_monotonic": 1948006.893325432,
+        "confirmed_monotonic": 1948006.893345717,
+        "result": {
+          "generation": 1,
+          "conninfo": "postgresql://postgres@127.0.0.1:55443/postgres",
+          "kwargs": {},
+          "evicted_connections": 0,
+          "waiting_clients": 1
+        },
+        "old_dsn": "postgresql://postgres@127.0.0.1:55442/postgres",
+        "new_dsn": "postgresql://postgres@127.0.0.1:55443/postgres",
+        "before_state": {
+          "pool_size": 0,
+          "waiting": 1,
+          "nconns": 1,
+          "max_size": 1,
+          "target_generation": 0
+        }
+      },
+      "at": "2026-12-09T20:58:42.053073+00:00"
+    },
+    {
+      "name": "fence: occupant request succeeded",
+      "ok": true,
+      "detail": {
+        "request_id": "fbb8fffbe1ef-occupant",
+        "role": "occupant",
+        "thread": "fence-occupant",
+        "started_at": "2026-12-09T20:58:42.049102+00:00",
+        "started_monotonic": 1948006.889389436,
+        "ok": true,
+        "error": null,
+        "identity": {
+          "instance_label": "pg-old",
+          "system_identifier": "7717408761830953407",
+          "server_host": "127.0.0.1",
+          "server_port": 55442,
+          "backend_pid": 838,
+          "business_rows": 2
+        },
+        "finished_at": "2026-12-09T20:58:42.351018+00:00",
+        "finished_monotonic": 1948007.191335202,
+        "duration_ms": 301.946,
+        "scenario": "fence",
+        "run_id": "fbb8fffbe1ef"
+      },
+      "at": "2026-12-09T20:58:42.359956+00:00"
+    },
+    {
+      "name": "fence: occupant completed on OLD instance",
+      "ok": true,
+      "detail": {
+        "instance_label": "pg-old",
+        "system_identifier": "7717408761830953407",
+        "server_host": "127.0.0.1",
+        "server_port": 55442,
+        "backend_pid": 838,
+        "business_rows": 2
+      },
+      "at": "2026-12-09T20:58:42.359993+00:00"
+    },
+    {
+      "name": "fence: waiting request had zero failure",
+      "ok": true,
+      "detail": {
+        "request_id": "fbb8fffbe1ef-waiter",
+        "role": "waiting",
+        "thread": "fence-waiter",
+        "started_at": "2026-12-09T20:58:42.052896+00:00",
+        "started_monotonic": 1948006.893185933,
+        "after_switch_confirmation": false,
+        "ok": true,
+        "error": null,
+        "identity": {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 842,
+          "business_rows": 2
+        },
+        "finished_at": "2026-12-09T20:58:42.358963+00:00",
+        "finished_monotonic": 1948007.199275934,
+        "duration_ms": 306.09,
+        "scenario": "fence",
+        "run_id": "fbb8fffbe1ef"
+      },
+      "at": "2026-12-09T20:58:42.360006+00:00"
+    },
+    {
+      "name": "fence: pre-existing waiter is served by NEW after stale-old discard",
+      "ok": true,
+      "detail": {
+        "instance_label": "pg-new",
+        "system_identifier": "7717408776069571020",
+        "server_host": "127.0.0.1",
+        "server_port": 55443,
+        "backend_pid": 842,
+        "business_rows": 2
+      },
+      "at": "2026-12-09T20:58:42.360017+00:00"
+    },
+    {
+      "name": "fence: post-confirmation request succeeded",
+      "ok": true,
+      "detail": {
+        "request_id": "fbb8fffbe1ef-post",
+        "role": "post-switch",
+        "thread": "fence-post-switch",
+        "started_at": "2026-12-09T20:58:42.053304+00:00",
+        "started_monotonic": 1948006.893592102,
+        "after_switch_confirmation": true,
+        "ok": true,
+        "error": null,
+        "identity": {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 842,
+          "business_rows": 2
+        },
+        "finished_at": "2026-12-09T20:58:42.359816+00:00",
+        "finished_monotonic": 1948007.200121371,
+        "duration_ms": 306.529,
+        "scenario": "fence",
+        "run_id": "fbb8fffbe1ef"
+      },
+      "at": "2026-12-09T20:58:42.360027+00:00"
+    },
+    {
+      "name": "fence: post-confirmation request started after confirmation and uses NEW",
+      "ok": true,
+      "detail": {
+        "post": {
+          "request_id": "fbb8fffbe1ef-post",
+          "role": "post-switch",
+          "thread": "fence-post-switch",
+          "started_at": "2026-12-09T20:58:42.053304+00:00",
+          "started_monotonic": 1948006.893592102,
+          "after_switch_confirmation": true,
+          "ok": true,
+          "error": null,
+          "identity": {
+            "instance_label": "pg-new",
+            "system_identifier": "7717408776069571020",
+            "server_host": "127.0.0.1",
+            "server_port": 55443,
+            "backend_pid": 842,
+            "business_rows": 2
+          },
+          "finished_at": "2026-12-09T20:58:42.359816+00:00",
+          "finished_monotonic": 1948007.200121371,
+          "duration_ms": 306.529,
+          "scenario": "fence",
+          "run_id": "fbb8fffbe1ef"
+        },
+        "switch_confirmed_monotonic": 1948006.893345717
+      },
+      "at": "2026-12-09T20:58:42.360036+00:00"
+    },
+    {
+      "name": "fence: all later probes use NEW",
+      "ok": true,
+      "detail": [
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 842,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 842,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 842,
+          "business_rows": 2
+        }
+      ],
+      "at": "2026-12-09T20:58:42.361687+00:00"
+    },
+    {
+      "name": "load: sustained OLD traffic before switch",
+      "ok": true,
+      "detail": {
+        "old_requests": 5141,
+        "total_records": 5141
+      },
+      "at": "2026-12-09T20:58:46.373936+00:00"
+    },
+    {
+      "name": "load: switch call succeeds and advances generation",
+      "ok": true,
+      "detail": {
+        "generation": 1,
+        "conninfo": "postgresql://postgres@127.0.0.1:55443/postgres",
+        "kwargs": {},
+        "evicted_connections": 6,
+        "waiting_clients": 0
+      },
+      "at": "2026-12-09T20:58:46.384072+00:00"
+    },
+    {
+      "name": "load: zero unexpected request failures",
+      "ok": true,
+      "detail": {
+        "error_count": 0,
+        "errors": []
+      },
+      "at": "2026-12-09T20:58:54.425090+00:00"
+    },
+    {
+      "name": "load: requests started after confirmation all use NEW",
+      "ok": true,
+      "detail": {
+        "post_confirmation_requests": 10493,
+        "old_after_confirmation": 0,
+        "post_old_records": []
+      },
+      "at": "2026-12-09T20:58:54.425154+00:00"
+    },
+    {
+      "name": "load: post-drain probes all use NEW",
+      "ok": true,
+      "detail": [
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 868,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 866,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 865,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 871,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 867,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 869,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 870,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 872,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 868,
+          "business_rows": 2
+        },
+        {
+          "instance_label": "pg-new",
+          "system_identifier": "7717408776069571020",
+          "server_host": "127.0.0.1",
+          "server_port": 55443,
+          "backend_pid": 866,
+          "business_rows": 2
+        }
+      ],
+      "at": "2026-12-09T20:58:54.425176+00:00"
+    },
+    {
+      "name": "load: both instances actually served traffic (cut-over was observable)",
+      "ok": true,
+      "detail": {
+        "counts": {
+          "pg-old:7717408761830953407": 5143,
+          "pg-new:7717408776069571020": 10493
+        },
+        "system_ids": {
+          "pg-old": [
+            "7717408761830953407"
+          ],
+          "pg-new": [
+            "7717408776069571020"
+          ]
+        }
+      },
+      "at": "2026-12-09T20:58:54.425204+00:00"
+    },
+    {
+      "name": "load: latency stays below the generous 5000 ms acceptance threshold",
+      "ok": true,
+      "detail": {
+        "count": 15636,
+        "min_ms": 0.39,
+        "median_ms": 0.629,
+        "p95_ms": 2.176,
+        "max_ms": 12.99
+      },
+      "at": "2026-12-09T20:58:54.425216+00:00"
+    }
+  ]
+}

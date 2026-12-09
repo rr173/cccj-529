@@ -1,0 +1,133 @@
+{
+  "run_id": "65c0d610ef60",
+  "generated_at": "2026-12-09T21:18:12.904828+00:00",
+  "parameters": {
+    "threads": 4,
+    "pre_switch_seconds": 3.0,
+    "post_switch_seconds": 6.0,
+    "request_timeout": 15.0
+  },
+  "switch": {
+    "started_at": "2026-12-09T21:18:06.884690+00:00",
+    "confirmed_at": "2026-12-09T21:18:06.884700+00:00",
+    "started_monotonic": 1949171.724853778,
+    "confirmed_monotonic": 1949171.724982075,
+    "result": {
+      "generation": 1,
+      "conninfo": "postgresql://postgres@127.0.0.1:55443/postgres",
+      "kwargs": {},
+      "evicted_connections": 1,
+      "waiting_clients": 0
+    },
+    "old_dsn": "postgresql://postgres@127.0.0.1:55442/postgres",
+    "new_dsn": "postgresql://postgres@127.0.0.1:55443/postgres",
+    "records_before_switch_call": 2088
+  },
+  "total_requests": 6245,
+  "successful_requests": 6245,
+  "failed_requests": 0,
+  "instance_counts": {
+    "pg-old:7717408761830953407": 2090,
+    "pg-new:7717408776069571020": 4155
+  },
+  "system_identifiers": {
+    "pg-old": [
+      "7717408761830953407"
+    ],
+    "pg-new": [
+      "7717408776069571020"
+    ]
+  },
+  "latency_ms": {
+    "count": 6245,
+    "min_ms": 0.385,
+    "median_ms": 0.538,
+    "p95_ms": 0.898,
+    "max_ms": 5.108
+  },
+  "post_confirmation_requests": 4155,
+  "post_confirmation_old": 0,
+  "post_probes": [
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2838,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2839,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2836,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2837,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2838,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2839,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2836,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2837,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2838,
+      "business_rows": 3
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 2839,
+      "business_rows": 3
+    }
+  ],
+  "errors": []
+}

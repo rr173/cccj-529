@@ -1,0 +1,121 @@
+{
+  "run_id": "fbb8fffbe1ef",
+  "switch": {
+    "started_at": "2026-12-09T20:58:42.053054+00:00",
+    "confirmed_at": "2026-12-09T20:58:42.053061+00:00",
+    "started_monotonic": 1948006.893325432,
+    "confirmed_monotonic": 1948006.893345717,
+    "result": {
+      "generation": 1,
+      "conninfo": "postgresql://postgres@127.0.0.1:55443/postgres",
+      "kwargs": {},
+      "evicted_connections": 0,
+      "waiting_clients": 1
+    },
+    "old_dsn": "postgresql://postgres@127.0.0.1:55442/postgres",
+    "new_dsn": "postgresql://postgres@127.0.0.1:55443/postgres",
+    "before_state": {
+      "pool_size": 0,
+      "waiting": 1,
+      "nconns": 1,
+      "max_size": 1,
+      "target_generation": 0
+    }
+  },
+  "records": [
+    {
+      "request_id": "fbb8fffbe1ef-occupant",
+      "role": "occupant",
+      "thread": "fence-occupant",
+      "started_at": "2026-12-09T20:58:42.049102+00:00",
+      "started_monotonic": 1948006.889389436,
+      "ok": true,
+      "error": null,
+      "identity": {
+        "instance_label": "pg-old",
+        "system_identifier": "7717408761830953407",
+        "server_host": "127.0.0.1",
+        "server_port": 55442,
+        "backend_pid": 838,
+        "business_rows": 2
+      },
+      "finished_at": "2026-12-09T20:58:42.351018+00:00",
+      "finished_monotonic": 1948007.191335202,
+      "duration_ms": 301.946,
+      "scenario": "fence",
+      "run_id": "fbb8fffbe1ef"
+    },
+    {
+      "request_id": "fbb8fffbe1ef-waiter",
+      "role": "waiting",
+      "thread": "fence-waiter",
+      "started_at": "2026-12-09T20:58:42.052896+00:00",
+      "started_monotonic": 1948006.893185933,
+      "after_switch_confirmation": false,
+      "ok": true,
+      "error": null,
+      "identity": {
+        "instance_label": "pg-new",
+        "system_identifier": "7717408776069571020",
+        "server_host": "127.0.0.1",
+        "server_port": 55443,
+        "backend_pid": 842,
+        "business_rows": 2
+      },
+      "finished_at": "2026-12-09T20:58:42.358963+00:00",
+      "finished_monotonic": 1948007.199275934,
+      "duration_ms": 306.09,
+      "scenario": "fence",
+      "run_id": "fbb8fffbe1ef"
+    },
+    {
+      "request_id": "fbb8fffbe1ef-post",
+      "role": "post-switch",
+      "thread": "fence-post-switch",
+      "started_at": "2026-12-09T20:58:42.053304+00:00",
+      "started_monotonic": 1948006.893592102,
+      "after_switch_confirmation": true,
+      "ok": true,
+      "error": null,
+      "identity": {
+        "instance_label": "pg-new",
+        "system_identifier": "7717408776069571020",
+        "server_host": "127.0.0.1",
+        "server_port": 55443,
+        "backend_pid": 842,
+        "business_rows": 2
+      },
+      "finished_at": "2026-12-09T20:58:42.359816+00:00",
+      "finished_monotonic": 1948007.200121371,
+      "duration_ms": 306.529,
+      "scenario": "fence",
+      "run_id": "fbb8fffbe1ef"
+    }
+  ],
+  "probe_identities": [
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 842,
+      "business_rows": 2
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 842,
+      "business_rows": 2
+    },
+    {
+      "instance_label": "pg-new",
+      "system_identifier": "7717408776069571020",
+      "server_host": "127.0.0.1",
+      "server_port": 55443,
+      "backend_pid": 842,
+      "business_rows": 2
+    }
+  ]
+}

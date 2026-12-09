@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-12-09T20:58:46.374387+00:00",
+  "confirmed_at": "2026-12-09T20:58:46.374395+00:00",
+  "started_monotonic": 1948011.21441582,
+  "confirmed_monotonic": 1948011.214678783,
+  "result": {
+    "generation": 1,
+    "conninfo": "postgresql://postgres@127.0.0.1:55443/postgres",
+    "kwargs": {},
+    "evicted_connections": 6,
+    "waiting_clients": 0
+  },
+  "old_dsn": "postgresql://postgres@127.0.0.1:55442/postgres",
+  "new_dsn": "postgresql://postgres@127.0.0.1:55443/postgres",
+  "records_before_switch_call": 5141
+}

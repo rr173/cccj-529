@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import warnings
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from time import monotonic
 from types import TracebackType
 from typing import Any, Generic, Iterator, cast
@@ -33,6 +34,38 @@ from ._acompat import gather, sleep, spawn
 CLIENT_EXCEPTIONS = Exception
 
 logger = logging.getLogger("psycopg.pool")
+
+
+@dataclass(frozen=True)
+class TargetSwitch:
+    """Result of a synchronous online pool target switch.
+
+    Attributes:
+        generation: New target generation.  Connections created after the
+            switch are tagged with this value.
+        conninfo: Connection string used by new connections.
+        kwargs: Connection keyword arguments used by new connections.
+        evicted_connections: Number of idle connections closed because they
+            belonged to the previous target.
+        waiting_clients: Number of clients already waiting for a connection at
+            the linearization point.  They are not failed; they are served by
+            replacement connections of the new target.
+    """
+
+    generation: int
+    conninfo: str
+    kwargs: dict[str, Any]
+    evicted_connections: int
+    waiting_clients: int
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "generation": self.generation,
+            "conninfo": self.conninfo,
+            "kwargs": dict(self.kwargs),
+            "evicted_connections": self.evicted_connections,
+            "waiting_clients": self.waiting_clients,
+        }
 
 
 class ConnectionPool(Generic[CT], BasePool):
@@ -489,6 +522,103 @@ class ConnectionPool(Generic[CT], BasePool):
         for i in range(ngrow):
             self.run_task(AddConnection(self))
 
+    def switch_target(
+        self,
+        conninfo: str | None = None,
+        *,
+        kwargs: dict[str, Any] | None = None,
+    ) -> TargetSwitch:
+        """Switch new connections to a different PostgreSQL target online.
+
+        The target change is linearized with pool acquisitions under the pool
+        lock.  At the return of this method:
+
+        * ``conninfo``/``kwargs`` describe the new target and every connection
+          created afterwards uses it;
+        * idle connections still belonging to the old target have been removed
+          and closed;
+        * old connections already checked out are not forcibly closed: requests
+          already using them may finish normally;
+        * an old-target connection returned later is discarded and replaced by
+          a new-target connection;
+        * clients already waiting in the queue remain queued and are served by
+          replacement connections (or by a current-target connection that is
+          returned), so the cut-over does not fail requests.
+
+        The caller (operations) is responsible for making the new PostgreSQL
+        instance available and for synchronizing the required data before
+        calling this method.  This method does not validate target reachability
+        or replication state.
+
+        If only *kwargs* is passed, the existing ``conninfo`` is retained and
+        the keyword mapping is replaced.  If *kwargs* is not passed, the
+        existing connection keywords are retained.
+
+        Raises `PoolClosed` if the pool is not open or has already been closed.
+        """
+        self._check_open_getconn()
+        self._ensure_lock()
+
+        if conninfo is None and kwargs is None:
+            raise ValueError(
+                "switch_target() requires conninfo and/or kwargs to define the"
+                " new target"
+            )
+
+        with self._lock:
+            if self._closed:
+                raise PoolClosed(f"the pool {self.name!r} is already closed")
+
+            generation = self._target_generation + 1
+            self._target_generation = generation
+
+            if conninfo is not None:
+                self.conninfo = conninfo
+            if kwargs is not None:
+                self.kwargs = dict(kwargs)
+
+            # Remove only idle connections.  Checked-out connections are owned
+            # by in-flight requests and must continue until returned.
+            evicted = list(self._pool)
+            self._pool.clear()
+            waiting_clients = len(self._waiting)
+            target_conninfo = self.conninfo
+            target_kwargs = dict(self.kwargs)
+
+        # Close old idle connections outside the critical section and schedule
+        # replacements.  Each evicted slot keeps the pool's connection count
+        # stable; stale checked-out slots schedule their own replacements when
+        # they are returned.
+        for conn in evicted:
+            try:
+                self._close_connection(conn)
+            except CLIENT_EXCEPTIONS as ex:
+                logger.warning(
+                    "error closing old-target connection during switch: %s", ex
+                )
+            self.run_task(AddConnection(self))
+
+        logger.info(
+            "pool %r switched to target generation %s: evicted=%s waiting=%s",
+            self.name,
+            generation,
+            len(evicted),
+            waiting_clients,
+        )
+
+        return TargetSwitch(
+            generation=generation,
+            conninfo=target_conninfo,
+            kwargs=target_kwargs,
+            evicted_connections=len(evicted),
+            waiting_clients=waiting_clients,
+        )
+
+    @property
+    def target_generation(self) -> int:
+        """Generation of the current connection target."""
+        return self._target_generation
+
     def check(self) -> None:
         """Verify the state of the connections currently in the pool.
 
@@ -586,13 +716,21 @@ class ConnectionPool(Generic[CT], BasePool):
     def _connect(self, timeout: float | None = None) -> CT:
         """Return a new connection configured for the pool."""
         self._stats[self._CONNECTIONS_NUM] += 1
-        kwargs = self.kwargs
+
+        # Snapshot the target together with its generation.  A switch can run
+        # while a maintenance task is already connecting; the resulting
+        # connection is then tagged with the old generation and rejected when
+        # it is returned to the pool state.
+        with self._lock:
+            conninfo = self.conninfo
+            kwargs = dict(self.kwargs)
+            target_generation = self._target_generation
+
         if timeout:
-            kwargs = kwargs.copy()
             kwargs["connect_timeout"] = max(round(timeout), 1)
         t0 = monotonic()
         try:
-            conn = self.connection_class.connect(self.conninfo, **kwargs)
+            conn = self.connection_class.connect(conninfo, **kwargs)
         except CLIENT_EXCEPTIONS:
             self._stats[self._CONNECTIONS_ERRORS] += 1
             raise
@@ -601,6 +739,7 @@ class ConnectionPool(Generic[CT], BasePool):
             self._stats[self._CONNECTIONS_MS] += int(1000.0 * (t1 - t0))
 
         conn._pool = self
+        conn._pool_target_generation = target_generation
 
         if self._configure:
             self._configure(conn)
@@ -725,6 +864,22 @@ class ConnectionPool(Generic[CT], BasePool):
             # Now that we are in the critical section we know for real.
             if self._closed:
                 self._close_connection(conn)
+                return
+
+            # A connection created for an older target must never be handed to
+            # a client after a switch.  Close it and replace it with a
+            # connection for the current target.  This also covers connections
+            # that were checked out when the switch happened and are returned
+            # only after the cut-over has been confirmed.
+            if (
+                getattr(conn, "_pool_target_generation", 0)
+                != self._target_generation
+            ):
+                logger.info(
+                    "discarding connection from previous pool target generation"
+                )
+                self._close_connection(conn)
+                self.run_task(AddConnection(self))
                 return
 
             while self._waiting:

@@ -13,6 +13,10 @@ Future releases
 psycopg_pool 3.2.8 (unreleased)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+- Add `ConnectionPool.switch_target()` to switch a synchronous pool to another
+  PostgreSQL instance at runtime without closing the pool or failing waiting
+  clients; old checked-out connections may finish and stale idle/returned
+  connections are replaced by connections to the new target.
 - Don't lose connections if a `~asyncio.CancelledError` is raised in a check
   (:tickets:`#1123, #1208`)
 

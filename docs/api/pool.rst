@@ -202,6 +202,10 @@ The `!ConnectionPool` class
 
    .. automethod:: close
 
+   .. automethod:: switch_target
+
+      .. versionadded:: 3.2.8
+
    .. note::
 
       The pool can be also used as a context manager, in which case it will

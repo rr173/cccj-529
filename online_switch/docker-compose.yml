@@ -1,0 +1,115 @@
+# Independent PostgreSQL targets and the synchronous pool switch client.
+#
+# Run the complete container acceptance:
+#   cd /workspace/online_switch
+#   docker compose up -d pg-old pg-new
+#   docker compose run --rm switch-client
+#   docker compose --profile test run --rm pytest
+#   docker compose down
+#
+# Evidence is written under ./evidence/run-<timestamp> on the host.
+name: pool-target-switch
+
+services:
+  pg-old:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: switchlab
+    command:
+      - postgres
+      - -c
+      - cluster_name=pg-old
+      - -c
+      - max_connections=200
+    ports:
+      - "55452:5432"
+    volumes:
+      - pg-old-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d switchlab"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [switchnet]
+
+  pg-new:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: switchlab
+    command:
+      - postgres
+      - -c
+      - cluster_name=pg-new
+      - -c
+      - max_connections=200
+    ports:
+      - "55453:5432"
+    volumes:
+      - pg-new-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d switchlab"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [switchnet]
+
+  switch-client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    image: pool-switch-client:latest
+    depends_on:
+      pg-old:
+        condition: service_healthy
+      pg-new:
+        condition: service_healthy
+    environment:
+      OLD_DSN: postgresql://postgres:postgres@pg-old:5432/switchlab
+      NEW_DSN: postgresql://postgres:postgres@pg-new:5432/switchlab
+      PYTHONPATH: /app/lab:/app/psycopg_pool
+      LOAD_THREADS: "8"
+      PRE_SWITCH: "4"
+      POST_SWITCH: "8"
+    entrypoint: ["/bin/sh", "/app/lab/container_entrypoint.sh"]
+    volumes:
+      - ./evidence:/evidence
+      - ./:/app/lab:ro
+      - ../psycopg_pool:/app/psycopg_pool:ro
+    networks: [switchnet]
+
+  pytest:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    image: pool-switch-client:latest
+    depends_on:
+      pg-old:
+        condition: service_healthy
+      pg-new:
+        condition: service_healthy
+    environment:
+      POOL_SWITCH_OLD_DSN: postgresql://postgres:postgres@pg-old:5432/switchlab
+      POOL_SWITCH_NEW_DSN: postgresql://postgres:postgres@pg-new:5432/switchlab
+      POOL_SWITCH_OLD_LABEL: pg-old
+      POOL_SWITCH_NEW_LABEL: pg-new
+      PYTHONPATH: /app/lab:/app/psycopg_pool
+    entrypoint: ["python", "-m", "pytest"]
+    command: ["/app/lab/test_target_switch.py", "-q", "-p", "no:cacheprovider"]
+    volumes:
+      - ./:/app/lab:ro
+      - ../psycopg_pool:/app/psycopg_pool:ro
+    networks: [switchnet]
+
+volumes:
+  pg-old-data:
+  pg-new-data:
+
+networks:
+  switchnet:

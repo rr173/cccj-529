@@ -131,6 +131,54 @@ context stared by `~ConnectionPool.connection()`):
   the queue, to the first client waiting.
 
 
+Online target switching
+-----------------------
+
+The synchronous `ConnectionPool` can switch its connection target without
+closing the pool or failing clients. This is useful when operations move a
+service from an old PostgreSQL instance to a already-prepared new instance while
+requests are being served.
+
+Before calling `~ConnectionPool.switch_target()`, operations must ensure that
+the new instance is accepting connections and that the required data has been
+synchronized. Target validity and replication are not pool responsibilities.
+
+The switch is linearized with connection acquisition:
+
+- the new ``conninfo`` and optional ``kwargs`` become the target for all
+  connections created after the call;
+- idle connections still connected to the old target are removed and closed;
+- connections already checked out continue to serve their in-flight requests
+  on the old instance and are closed/replaced when returned;
+- clients already waiting are not failed; replacement connections for the new
+  target are assigned to them;
+- after `~ConnectionPool.switch_target()` returns, requests started afterwards
+  can only obtain connections to the new target.
+
+Example::
+
+    from psycopg_pool import ConnectionPool
+
+    with ConnectionPool(old_dsn, min_size=2, max_size=8, open=True) as pool:
+        # ... serve concurrent read-only requests ...
+
+        confirmation = pool.switch_target(new_dsn)
+        print(confirmation.generation, confirmation.evicted_connections)
+
+        # New acquisitions now use new_dsn; in-flight old connections may finish.
+
+Use a query that reports server identity (for example
+``SHOW cluster_name`` together with
+``SELECT system_identifier FROM pg_control_system()``) in the request client to
+record which instance served each request. The `online_switch/` directory in the
+task workspace contains a Docker Compose topology with independent old/new
+PostgreSQL containers, a concurrent client, and deterministic tests for the
+occupied-connection-plus-waiting-client cut-over.
+
+This operation is currently provided for the synchronous `ConnectionPool`; the
+asynchronous pool does not implement it in this change.
+
+
 Other ways to create a pool
 ---------------------------
 

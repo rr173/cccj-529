@@ -99,6 +99,12 @@ class BasePool:
         self._closed = True
         self._open_implicit = False
 
+        # Monotonic generation of the connection target.  Every online target
+        # switch increments it; connections are tagged with the generation
+        # selected when they were created and stale connections are discarded
+        # instead of being reused after a cut-over.
+        self._target_generation = 0
+
     def __repr__(self) -> str:
         return (
             f"<{self.__class__.__module__}.{self.__class__.__name__}"
